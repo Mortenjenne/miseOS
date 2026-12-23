@@ -1,49 +1,24 @@
+# MiseOS
 
-# miseOS
+MiseOS plans the week in a professional kitchen, from a cook's first idea to the menu the guests read. This repository is the backend: a REST API in Java 17 with Javalin and PostgreSQL. The web client is in [miseOS-web](https://github.com/Mortenjenne/miseOS-web).
 
-![miseOS Logo](docs/images/miseos.png)
+[![The published menu for a week, with dishes and allergens for each day](docs/images/menu.webp)](https://miseos.corral.dk/menu)
 
-> A kitchen management platform for professional canteens — from dish proposals to published menus.  
+The name comes from _mise en place_: having everything in its place before service.
 
-**Backend REST API** · Java 17 · Javalin · PostgreSQL · JWT · Deployed on DigitalOcean
+## What it does
 
----
-
-## Problem Statement
-
-Menu planning in many canteens relies on fragmented, analog processes:
-
-- Chefs write proposals on paper or in Word documents and share them verbally
-- The head chef assembles a weekly menu manually from separate inputs
-- Ingredient needs are communicated ad hoc with no consolidated purchasing view
-- Printed menus are static and require manual translation for international guests
-
-MiseOS solves these by providing a centralized backend where data is entered once and flows through the entire kitchen workflow — from proposal to published menu to shopping list.
-
----
-
-## Vision
-
-MiseOS digitizes the full kitchen planning workflow: line cooks submit dish proposals for review, head chefs approve and plan weekly menus, ingredient needs are aggregated into AI-normalized shopping lists, and a multilingual public menu is published for guests.
-
-The name references _mise en place_ — the culinary principle of having everything in its place before service.
-The goal is to replace fragmented manual planning with a structured, role-based digital workflow.
-
----
+- Cooks suggest dishes for a coming week, and the head chef or sous chef approves or rejects them.
+- Approved dishes are placed in a weekly menu, translated with DeepL and published.
+- Cooks request ingredients. Approved requests are added up into one shopping list, and Gemini tidies up the ingredient names.
+- Guests read the published menu without logging in.
 
 ## Links
 
-**Portfolio website:** [corral.dk](https://corral.dk)
-
-**MiseOS project page:** [corral.dk/projects/miseos](https://corral.dk/projects/miseos/)
-
-**Project overview video:** [YouTube demo](https://www.youtube.com/watch?v=Zti71YNXW6o)
-
-**Deployed API:** [miseos-api.corral.dk/api/v1](https://miseos.corral.dk/api/v1)
-
-**Full API documentation:** [corral.dk/docs/miseos-api-doc](https://corral.dk/docs/miseos-api-doc/)
-
-**Source code:** [github.com/Mortenjenne/miseOS](https://github.com/Mortenjenne/miseOS)
+- [This week's menu](https://miseos.corral.dk/menu)
+- [API documentation](https://corral.dk/docs/miseos-api-doc/) and [list of routes](https://miseos-api.corral.dk/api/v1/routes)
+- [Video walkthrough](https://www.youtube.com/watch?v=Zti71YNXW6o)
+- [Project page](https://corral.dk/projects/miseos/)
 
 ---
 
@@ -157,7 +132,7 @@ Key configuration components are:
 
 ## API  
 
-**Base URL:** `https://miseos.corral.dk/api/v1`
+**Base URL:** `https://miseos-api.corral.dk/api/v1`
 
 Full documentation: [corral.dk/miseos-api-doc](https://corral.dk/docs/miseos-api-doc/)
 
@@ -247,7 +222,7 @@ Response includes AI-normalized ingredient items aggregated from all approved re
 - As a user, I authenticate with JWT and access role-protected endpoints.
 
 This section shows a **subset** of the project’s user stories.
-For the full story set, including acceptance cricteria, see `docs/user-stories.md`.
+For the full story set, including acceptance criteria, see `docs/user-stories.md`.
 
 ---
 
