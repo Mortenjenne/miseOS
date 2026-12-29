@@ -24,6 +24,7 @@ public class SecurityRoute
         {
             get("health", securityController::healthCheck, Role.ANYONE);
             post("login", securityController::login, Role.ANYONE);
+            post("logout", securityController::logout, Role.CUSTOMER, Role.KITCHEN_STAFF);
             post("register", userController::create, Role.ANYONE);
         });
     }

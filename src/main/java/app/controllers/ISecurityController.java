@@ -7,6 +7,8 @@ public interface ISecurityController
 {
     void login(Context ctx);
 
+    void logout(Context ctx);
+
     void authenticate(Context ctx);
 
     void authorize(Context ctx);

@@ -110,6 +110,15 @@ public class ExceptionController implements IExceptionController
         buildErrorResponse(401, e.getMessage(), ctx, reqId);
     }
 
+    @Override
+    public void handleTooManyAttempts(TooManyAttemptsException e, Context ctx)
+    {
+        String reqId = ctx.attribute("request-id");
+        logger.warn("[{}] Too many attempts [{}] {} from {}", reqId, ctx.method(), ctx.path(), ctx.ip());
+        ctx.header("Retry-After", String.valueOf(e.getRetryAfterSeconds()));
+        buildErrorResponse(429, e.getMessage(), ctx, reqId);
+    }
+
     private void buildErrorResponse(int status, String message, Context ctx, String referenceId)
     {
         ErrorResponseDTO responseDTO = new ErrorResponseDTO(

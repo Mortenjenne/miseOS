@@ -7,7 +7,9 @@ import app.dtos.security.LoginResponseDTO;
 import app.exceptions.AuthenticationException;
 import app.exceptions.UnauthorizedActionException;
 import app.services.ISecurityService;
+import app.utils.AttemptLimiter;
 import io.javalin.http.Context;
+import io.javalin.http.HandlerType;
 import io.javalin.security.RouteRole;
 import io.javalin.websocket.WsConnectContext;
 import org.slf4j.Logger;
@@ -22,10 +24,12 @@ public class SecurityController implements ISecurityController
     private static final Logger logger = LoggerFactory.getLogger(SecurityController.class);
     private static final String BEARER_PREFIX = "Bearer ";
     private final ISecurityService securityService;
+    private final AttemptLimiter attemptLimiter;
 
-    public SecurityController(ISecurityService securityService)
+    public SecurityController(ISecurityService securityService, AttemptLimiter attemptLimiter)
     {
         this.securityService = securityService;
+        this.attemptLimiter = attemptLimiter;
     }
 
     @Override
@@ -35,24 +39,35 @@ public class SecurityController implements ISecurityController
             .check(Objects::nonNull, "Login payload cannot be null")
             .get();
 
+        String account = "login:" + String.valueOf(dto.email()).trim().toLowerCase();
+        attemptLimiter.registerIpAttempt(ctx.ip());
+        attemptLimiter.registerAccountAttempt(account);
+
         LoginResponseDTO response = securityService.login(dto);
+
+        attemptLimiter.ipSucceeded(ctx.ip());
+        attemptLimiter.accountSucceeded(account);
 
         logger.info("[{}] Login successful: {}", ctx.attribute("request-id"), response.email());
         ctx.status(200).json(response);
     }
 
     @Override
+    public void logout(Context ctx)
+    {
+        AuthenticatedUser authUser = ctx.attribute("authUser");
+        requireUserNotNull(authUser);
+
+        securityService.logout(authUser);
+
+        logger.info("[{}] Logout: {}", ctx.attribute("request-id"), authUser.email());
+        ctx.status(204);
+    }
+
+    @Override
     public void authenticate(Context ctx)
     {
-        if (ctx.method().toString().equals("OPTIONS"))
-        {
-            ctx.status(200);
-            return;
-        }
-
-        Set<String> allowedRoles = getAllowedRoles(ctx);
-
-        if (allowedRoles.isEmpty() || allowedRoles.contains("ANYONE"))
+        if (isOpenToEveryone(ctx))
         {
             return;
         }
@@ -70,13 +85,13 @@ public class SecurityController implements ISecurityController
     @Override
     public void authorize(Context ctx)
     {
-        Set<String> allowedRoles = getAllowedRoles(ctx);
-
-        if (allowedRoles.isEmpty() || allowedRoles.contains("ANYONE"))
+        if (isOpenToEveryone(ctx))
         {
             return;
         }
 
+        // A route without a role has an empty set here, so nobody gets access (deny by default)
+        Set<String> allowedRoles = getAllowedRoles(ctx);
         AuthenticatedUser authUser = ctx.attribute("authUser");
         requireUserNotNull(authUser);
 
@@ -144,6 +159,12 @@ public class SecurityController implements ISecurityController
         {
             throw new AuthenticationException("No authenticated user found");
         }
+    }
+
+    private boolean isOpenToEveryone(Context ctx)
+    {
+        // The browser sends OPTIONS (CORS preflight) without a token, so it cannot require a role
+        return ctx.method() == HandlerType.OPTIONS || getAllowedRoles(ctx).contains("ANYONE");
     }
 
     private Set<String> getAllowedRoles(Context ctx)

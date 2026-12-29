@@ -4,6 +4,8 @@ import org.mindrot.jbcrypt.BCrypt;
 
 public class PasswordUtil
 {
+    public static final int BCRYPT_COST = 12;
+
     private PasswordUtil(){}
 
     public static String hashPassword(String plainPassword, int salt)

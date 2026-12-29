@@ -1,7 +1,7 @@
 
 ### GET by ID
 GET {{url}}/users/4
-Authorization: Bearer {{authTokenHeadChef}}}
+Authorization: Bearer {{authTokenHeadChef}}
 
 ### GET all users
 GET {{url}}/users/
@@ -14,7 +14,7 @@ Content-Type: application/json
 {
     "firstName": "Sara",
     "lastName": "Poulsen",
-    "password": "TestTest123.",
+    "password": "{{newUserPassword}}",
     "email": "sara@mail.com"
 }
 
@@ -25,8 +25,8 @@ Content-Type: application/json
 {
     "firstName": "Morten",
     "lastName": "Jensen",
-    "password": "TestTest123",
-    "email": "mo_ten@hotmail.com"
+    "password": "{{newUserPassword}}",
+    "email": "morten@example.com"
 }
 
 ### POST Login to get JWT Token(Head chef)
@@ -64,7 +64,7 @@ Content-Type: application/json
     "firstName": "Jeanette",
     "lastName": "Hansen",
     "email": "jeanette@email.com",
-    "password": "TestTest123."
+    "password": "{{newUserPassword}}"
 }
 
 ### PUT Update User
@@ -74,8 +74,7 @@ Authorization: Bearer {{authTokenHeadChef}}
 
 {
     "firstName": "Morten",
-    "lastName": "Jensen Updated",
-    "stationId": 1
+    "lastName": "Jensen Updated"
 }
 
 
@@ -94,8 +93,8 @@ Content-Type: application/json
 Authorization: Bearer {{authTokenHeadChef}}
 
 {
-    "currentPassword": "TestTest123.",
-    "newPassword": "NewSecurePassword123."
+    "currentPassword": "{{currentPassword}}",
+    "newPassword": "{{newPassword}}"
 }
 
 ### PATCH Change Role

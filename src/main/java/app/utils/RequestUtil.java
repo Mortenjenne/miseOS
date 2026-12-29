@@ -9,6 +9,18 @@ import java.time.format.DateTimeParseException;
 
 public final class RequestUtil
 {
+    // Behind Caddy, every request comes from Caddy's address. Caddy sets X-Forwarded-For to the real client.
+    // The header is only used behind the proxy, because a client can write anything in it.
+    public static String clientIp(String remoteIp, String forwardedFor, boolean behindProxy)
+    {
+        if (!behindProxy || forwardedFor == null || forwardedFor.isBlank())
+        {
+            return remoteIp;
+        }
+
+        return forwardedFor.substring(forwardedFor.lastIndexOf(',') + 1).trim();
+    }
+
     private RequestUtil(){}
 
     public static Long requirePathId(Context ctx, String param)

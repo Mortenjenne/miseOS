@@ -150,10 +150,9 @@ class UserControllerTest
             String payload = """
                 {
                     "firstName": "Claire-Updated",
-                    "lastName": "Smyth",
-                    "stationId": %d
+                    "lastName": "Smyth"
                 }
-                """.formatted(coldStationId);
+                """;
 
             given()
                 .header("Authorization", lineChefToken)
@@ -174,8 +173,7 @@ class UserControllerTest
                 """
                 {
                 "firstName": "Gordon Bleu",
-                "lastName": "Ramsay",
-                "stationId": 1
+                "lastName": "Ramsay"
                 }
                 """;
 
