@@ -2,8 +2,10 @@ package app.config;
 
 import app.controllers.IExceptionController;
 import app.controllers.ISecurityController;
+import app.enums.Role;
 import app.exceptions.*;
 import app.routes.ApiRoutes;
+import app.utils.RequestUtil;
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
 import io.javalin.http.Context;
@@ -37,7 +39,16 @@ public class ServerConfig
         {
             config.startup.showJavalinBanner = false;
             config.router.contextPath = "/api/v1";
-            config.bundledPlugins.enableRouteOverview("/routes");
+            config.contextResolver.ip = ctx -> RequestUtil.clientIp(
+                ctx.req().getRemoteAddr(),
+                ctx.header("X-Forwarded-For"),
+                System.getenv("DEPLOYED") != null
+            );
+            if ("true".equals(System.getenv("ROUTE_OVERVIEW")))
+            {
+                // Lists all endpoints, so it is off unless it is turned on during development
+                config.bundledPlugins.enableRouteOverview("/routes", Role.ANYONE);
+            }
             config.bundledPlugins.enableCors(cors -> {
                 cors.addRule(rule -> {
                     rule.allowHost(
@@ -79,6 +90,7 @@ public class ServerConfig
         config.routes.exception(ConflictException.class, exceptionController::handleConflict);
         config.routes.exception(UnauthorizedActionException.class, exceptionController::handleUnauthorized);
         config.routes.exception(AuthenticationException.class, exceptionController::handleAuthentication);
+        config.routes.exception(TooManyAttemptsException.class, exceptionController::handleTooManyAttempts);
         config.routes.exception(AIIntegrationException.class, exceptionController::handleAIIntegration);
         config.routes.exception(WeatherIntegrationException.class, exceptionController::handleWeatherIntegration);
         config.routes.exception(TranslationException.class, exceptionController::handleTranslation);

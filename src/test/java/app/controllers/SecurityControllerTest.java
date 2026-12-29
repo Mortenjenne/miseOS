@@ -65,7 +65,7 @@ class SecurityControllerTest
                     "firstName": "Jamie",
                     "lastName": "Oliver",
                     "email": "jamie@oliver.com",
-                    "password": "Password123!"
+                    "password": "soup ladle friday"
                 }
                 """;
 
@@ -91,7 +91,7 @@ class SecurityControllerTest
                     "firstName": "Jamie",
                     "lastName": "Oliver",
                     "email": "claire@pastry.com",
-                    "password": "Password123!"
+                    "password": "soup ladle friday"
                 }
                 """;
 
@@ -114,7 +114,7 @@ class SecurityControllerTest
                     "firstName": "Jamie",
                     "lastName": "Oliver",
                     "email": "jamieoliver.com",
-                    "password": "Password123!"
+                    "password": "soup ladle friday"
                 }
                 """;
 

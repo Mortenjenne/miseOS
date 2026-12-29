@@ -3,17 +3,18 @@ package app.services.impl;
 import app.dtos.security.LoginRequestDTO;
 import app.dtos.security.LoginResponseDTO;
 import app.dtos.security.AuthenticatedUser;
-import app.enums.UserRole;
 import app.exceptions.AuthenticationException;
-import app.persistence.daos.interfaces.readers.IUserReader;
+import app.persistence.daos.interfaces.IUserDAO;
 import app.persistence.entities.User;
 import app.services.ISecurityService;
+import app.utils.PasswordUtil;
 import app.utils.ValidationUtil;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,14 +24,15 @@ import java.util.Date;
 public class SecurityService implements ISecurityService
 {
     private static final Logger logger = LoggerFactory.getLogger(SecurityService.class);
-    private final IUserReader userReader;
+    private static final String UNKNOWN_USER_HASH = PasswordUtil.hashPassword("unknown user", PasswordUtil.BCRYPT_COST);
+    private final IUserDAO userDAO;
     private final String issuer;
     private final String secretKey;
     private final long expirationMs;
 
-    public SecurityService(IUserReader userReader, String issuer, String secretKey, long expirationMs)
+    public SecurityService(IUserDAO userDAO, String issuer, String secretKey, long expirationMs)
     {
-        this.userReader = userReader;
+        this.userDAO = userDAO;
         this.issuer = issuer;
         this.secretKey = secretKey;
         this.expirationMs = expirationMs;
@@ -42,8 +44,14 @@ public class SecurityService implements ISecurityService
     {
         validateLoginRequest(dto);
 
-        User user = userReader.findByEmail(dto.email().trim().toLowerCase())
-            .orElseThrow(() -> new AuthenticationException("Invalid email or password"));
+        User user = userDAO.findByEmail(dto.email().trim().toLowerCase()).orElse(null);
+
+        if (user == null)
+        {
+            // Takes the same time as for a known email, so the response time does not reveal which emails exist
+            PasswordUtil.verifyPassword(dto.password(), UNKNOWN_USER_HASH);
+            throw new AuthenticationException("Invalid email or password");
+        }
 
         if (!user.verifyPassword(dto.password()))
         {
@@ -51,21 +59,29 @@ public class SecurityService implements ISecurityService
             throw new AuthenticationException("Invalid email or password");
         }
 
-        String token = createToken(user.getId(), user.getEmail(), user.getUserRole().name());
+        String token = createToken(user);
         return toLoginResponseDTO(token, user);
     }
 
     @Override
-    public String createToken(Long userId, String email, String role)
+    public void logout(AuthenticatedUser authUser)
+    {
+        ValidationUtil.validateNotNull(authUser, "Authenticated User");
+
+        User user = userDAO.getByID(authUser.userId());
+        user.invalidateTokens();
+        userDAO.update(user);
+    }
+
+    private String createToken(User user)
     {
         try
         {
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
-                .subject(email)
+                .subject(user.getEmail())
                 .issuer(issuer)
-                .claim("userId", userId)
-                .claim("email", email)
-                .claim("role", role)
+                .claim("userId", user.getId())
+                .claim("tokenVersion", user.getTokenVersion())
                 .expirationTime(new Date(System.currentTimeMillis() + expirationMs))
                 .issueTime(new Date())
                 .build();
@@ -97,18 +113,21 @@ public class SecurityService implements ISecurityService
             JWTClaimsSet claims = getJwtClaimsSet(jwt);
 
             Long userId = claims.getLongClaim("userId");
-            String email = claims.getStringClaim("email");
-            String role = claims.getStringClaim("role");
+            Integer tokenVersion = claims.getIntegerClaim("tokenVersion");
 
-            if (userId == null || userId <= 0 || email == null || email.isBlank() || role == null || role.isBlank())
+            if (userId == null || userId <= 0 || tokenVersion == null)
             {
                 logger.warn("Token claims invalid — possible tampering");
                 throw new AuthenticationException("Token claims invalid");
             }
 
-            UserRole userRole = parseUserRoleClaim(role);
+            User user = findTokenOwner(userId);
 
-            return new AuthenticatedUser(userId, email, userRole);
+            if (user.getTokenVersion() != tokenVersion)
+                throw new AuthenticationException("Token is no longer valid");
+
+            // The role comes from the database, so a role change takes effect immediately
+            return new AuthenticatedUser(user.getId(), user.getEmail(), user.getUserRole());
         }
         catch (AuthenticationException e)
         {
@@ -117,6 +136,18 @@ public class SecurityService implements ISecurityService
         catch (ParseException | JOSEException e)
         {
             throw new AuthenticationException("Token could not be verified");
+        }
+    }
+
+    private User findTokenOwner(Long userId)
+    {
+        try
+        {
+            return userDAO.getByID(userId);
+        }
+        catch (EntityNotFoundException e)
+        {
+            throw new AuthenticationException("Token is no longer valid");
         }
     }
 
@@ -141,20 +172,6 @@ public class SecurityService implements ISecurityService
             throw new AuthenticationException("Token issuer invalid");
         }
         return claims;
-    }
-
-    private UserRole parseUserRoleClaim(String roleClaim)
-    {
-        UserRole role;
-        try
-        {
-            role = UserRole.valueOf(roleClaim.toUpperCase());
-        }
-        catch (IllegalArgumentException ex)
-        {
-            throw new AuthenticationException("Token role invalid");
-        }
-        return role;
     }
 
     private void validateLoginRequest(LoginRequestDTO dto)

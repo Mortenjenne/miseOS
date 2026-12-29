@@ -114,9 +114,9 @@ class UserDAOTest
 
         seed.update(
             "Dak",
-            "Wichangoen",
-            grill
+            "Wichangoen"
         );
+        seed.assignToStation(grill);
 
         User updated = userDAO.update(seed);
 

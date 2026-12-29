@@ -8,7 +8,7 @@ public interface ISecurityService
 {
     LoginResponseDTO login(LoginRequestDTO dto);
 
-    String createToken(Long userId, String email, String role);
+    void logout(AuthenticatedUser authUser);
 
     AuthenticatedUser verifyAndExtract(String token);
 }

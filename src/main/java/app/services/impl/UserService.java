@@ -12,6 +12,8 @@ import app.persistence.daos.interfaces.IUserDAO;
 import app.persistence.entities.Station;
 import app.persistence.entities.User;
 import app.services.IUserService;
+import app.utils.AttemptLimiter;
+import app.utils.PasswordPolicy;
 import app.utils.PasswordUtil;
 import app.utils.ValidationUtil;
 
@@ -23,12 +25,13 @@ public class UserService implements IUserService
 {
     private final IUserDAO userDAO;
     private final IStationReader stationReader;
-    private static final int BCRYPT_COST = 12;
+    private final AttemptLimiter attemptLimiter;
 
-    public UserService(IUserDAO userDAO, IStationReader stationReader)
+    public UserService(IUserDAO userDAO, IStationReader stationReader, AttemptLimiter attemptLimiter)
     {
         this.userDAO = userDAO;
         this.stationReader = stationReader;
+        this.attemptLimiter = attemptLimiter;
     }
 
     @Override
@@ -37,7 +40,7 @@ public class UserService implements IUserService
         validateCreateInput(dto);
         requireUniqueEmail(dto.email());
 
-        String hashedPassword = PasswordUtil.hashPassword(dto.password(), BCRYPT_COST);
+        String hashedPassword = PasswordUtil.hashPassword(dto.password(), PasswordUtil.BCRYPT_COST);
 
         User user = new User(
             dto.firstName(),
@@ -76,13 +79,7 @@ public class UserService implements IUserService
         validateOwnershipOrAdmin(authUser, targetUserId);
 
         User user = userDAO.getByID(targetUserId);
-        Station station = stationReader.getByID(dto.stationId());
-
-        user.update(
-            dto.firstName(),
-            dto.lastName(),
-            station
-        );
+        user.update(dto.firstName(), dto.lastName());
 
         User updated = userDAO.update(user);
         return UserMapper.toDTO(updated);
@@ -95,6 +92,12 @@ public class UserService implements IUserService
         ValidationUtil.validateId(stationId);
 
         User targetUser = userDAO.getByID(targetUserId);
+
+        if (!targetUser.isKitchenStaff())
+        {
+            throw new ValidationException("Only kitchen staff can be assigned to a station");
+        }
+
         Station station = stationReader.getByID(stationId);
 
         targetUser.assignToStation(station);
@@ -132,17 +135,22 @@ public class UserService implements IUserService
     @Override
     public UserDTO changePassword(AuthenticatedUser authUser, Long targetUserId, ChangeUserPasswordDTO dto)
     {
-        validatePassword(dto.newPassword());
+        PasswordPolicy.validate(dto.newPassword());
         validateOwnershipOrAdmin(authUser, targetUserId);
 
         User user = userDAO.getByID(targetUserId);
+
+        String account = "password-change:" + targetUserId;
+        attemptLimiter.registerAccountAttempt(account);
 
         if (!user.verifyPassword(dto.currentPassword()))
         {
             throw new ValidationException("Current password is incorrect");
         }
 
-        String hashed = PasswordUtil.hashPassword(dto.newPassword(), BCRYPT_COST);
+        attemptLimiter.accountSucceeded(account);
+
+        String hashed = PasswordUtil.hashPassword(dto.newPassword(), PasswordUtil.BCRYPT_COST);
         user.changePassword(hashed);
 
         User updated = userDAO.update(user);
@@ -191,7 +199,7 @@ public class UserService implements IUserService
         ValidationUtil.validateNotNull(dto, "User");
         requireMinimumLength(dto.firstName(), "First name");
         requireMinimumLength(dto.lastName(), "Last name");
-        validatePassword(dto.password());
+        PasswordPolicy.validate(dto.password());
     }
 
     private void validateEmailRequest(EmailUpdateDTO dto)
@@ -205,7 +213,6 @@ public class UserService implements IUserService
     {
         ValidationUtil.validateNotNull(authUser, "Authenticated User");
         ValidationUtil.validateId(targetUserId);
-        ValidationUtil.validateId(dto.stationId());
         requireMinimumLength(dto.firstName(), "First name");
         requireMinimumLength(dto.lastName(), "Last name");
 
@@ -222,24 +229,6 @@ public class UserService implements IUserService
         if (user.isPresent())
         {
             throw new ConflictException("A user with this email already exists");
-        }
-    }
-
-    private void validatePassword(String password)
-    {
-        if (password == null || password.length() < 8)
-        {
-            throw new ValidationException("Password must be at least 8 characters");
-        }
-
-        if (!password.matches(".*[A-Z].*"))
-        {
-            throw new ValidationException("Password must contain at least one uppercase letter");
-        }
-
-        if (!password.matches(".*[0-9].*"))
-        {
-            throw new ValidationException("Password must contain at least one number");
         }
     }
 

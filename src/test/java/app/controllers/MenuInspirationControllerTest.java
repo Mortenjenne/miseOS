@@ -9,6 +9,7 @@ import io.javalin.Javalin;
 import io.restassured.RestAssured;
 import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
@@ -48,6 +49,7 @@ class MenuInspirationControllerTest
     }
 
     @Test
+    @EnabledIfEnvironmentVariable(named = "GEMINI_API_KEY", matches = ".+", disabledReason = "Calls the real Gemini API")
     @DisplayName("GET /menu-inspirations/daily - Should give 10 dish suggestion from ai integration")
     void getDailyInspiration()
     {
@@ -67,7 +69,7 @@ class MenuInspirationControllerTest
     void getDailyInspirationShouldFailWithWrongToken()
     {
         given()
-            .header("Authorization", "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqZWFuZXR0ZUBlbWFpbC5jb20iLCJyb2xlIjoiTElORV9DT09LIiwiaXNzIjoibWlzZU9TIiwiZXhwIjoxNzc0MDg4MjExLCJ1c2VySWQiOjUsImlhdCI6MTc3NDA4NzMxMSwiZW1haWwiOiJqZWFuZXR0ZUBlbWFpbC5jb20ifQ.8RyVKeyplMEMBZZ5rrOa2_-T2TZGaofR9d0GMHf36sU")
+            .header("Authorization", TestAuthenticationUtil.expiredBearerToken())
             .when()
             .get(ENDPOINT_URL + "/daily")
             .then()

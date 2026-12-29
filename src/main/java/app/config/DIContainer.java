@@ -11,11 +11,13 @@ import app.persistence.daos.impl.*;
 import app.persistence.daos.interfaces.*;
 import app.services.*;
 import app.services.impl.*;
+import app.utils.AttemptLimiter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManagerFactory;
 import lombok.Getter;
 
 import java.net.http.HttpClient;
+import java.time.Clock;
 import java.time.Duration;
 
 public final class DIContainer
@@ -134,7 +136,8 @@ public final class DIContainer
         this.stationService = new StationService(stationDAO);
         this.dishService = new DishService(dishDAO, allergenDAO, stationDAO, userDAO);
         this.dishSuggestionService = new DishSuggestionService(dishSuggestionDAO, dishDAO, userDAO, stationDAO, allergenDAO, notificationService);
-        this.userService = new UserService(userDAO, stationDAO);
+        AttemptLimiter attemptLimiter = new AttemptLimiter(Clock.systemUTC());
+        this.userService = new UserService(userDAO, stationDAO, attemptLimiter);
         this.weeklyMenuService = new WeeklyMenuService(weeklyMenuDAO, dishDAO, userDAO, stationDAO, dishTranslationService);
         this.ingredientRequestService = new IngredientRequestService(ingredientRequestDAO, dishDAO, userDAO, notificationService);
         this.shoppingListService = new ShoppingListService(shoppingListDAO, ingredientRequestDAO, userDAO, aiService, shoppingListAggregator);
@@ -156,7 +159,7 @@ public final class DIContainer
         this.takeAwayOfferController = new TakeAwayOfferController(takeAwayOfferService);
         this.takeAwayOrderController = new TakeAwayOrderController(takeAwayOrderService);
         this.exceptionController = new ExceptionController();
-        this.securityController = new SecurityController(securityService);
+        this.securityController = new SecurityController(securityService, attemptLimiter);
     }
 
     public static DIContainer getInstance()

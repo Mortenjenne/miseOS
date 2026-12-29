@@ -23,13 +23,14 @@ jobs:
           cache: 'maven'
 
       - name: Run tests
+        # Only the Gemini test needs a real key. It is skipped when the key is missing, as on pull requests from Dependabot
         env:
-          DEEPL_APIKEY: ${{ secrets.DEEPL_APIKEY }}
+          DEEPL_APIKEY: not-used-in-tests
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SECRET_KEY: ${{ secrets.SECRET_KEY }}
-          DB_NAME: ${{ secrets.DB_NAME }}
-          ISSUER: ${{ secrets.ISSUER }}
-          TOKEN_EXPIRE_TIME: ${{ secrets.TOKEN_EXPIRE_TIME }}
+          SECRET_KEY: test-key-only-for-ci-not-used-in-production
+          DB_NAME: miseos_test
+          ISSUER: miseos-test
+          TOKEN_EXPIRE_TIME: '1800000'
         run: mvn --batch-mode test
 
   deploy:

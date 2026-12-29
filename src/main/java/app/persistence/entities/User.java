@@ -5,6 +5,7 @@ import app.utils.PasswordUtil;
 import app.utils.ValidationUtil;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.LocalDateTime;
 
@@ -38,6 +39,12 @@ public class User implements IEntity
     @Column(name = "user_role", nullable = false)
     private UserRole userRole;
 
+    // Raised when all existing tokens must stop working. The default value covers existing users
+    @Getter
+    @ColumnDefault("0")
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
+
     @Getter
     @ManyToOne
     @JoinColumn(name = "station_id")
@@ -64,14 +71,13 @@ public class User implements IEntity
         this.userRole = userRole;
     }
 
-    public void update(String firstName, String lastName, Station station)
+    public void update(String firstName, String lastName)
     {
         ValidationUtil.validateNotBlank(firstName, "First name");
         ValidationUtil.validateNotBlank(lastName, "Last name");
 
         this.firstName = firstName.trim();
         this.lastName = lastName.trim();
-        this.station = station;
     }
 
     public void changeRole(UserRole newRole)
@@ -95,6 +101,12 @@ public class User implements IEntity
     {
         ValidationUtil.validateNotBlank(newHashedPassword, "Password");
         this.hashedPassword = newHashedPassword;
+        invalidateTokens();
+    }
+
+    public void invalidateTokens()
+    {
+        this.tokenVersion++;
     }
 
     public boolean isHeadChef()
