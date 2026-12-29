@@ -1,5 +1,5 @@
 
-FROM amazoncorretto:17-alpine
+FROM amazoncorretto:27-alpine
 
 RUN apk update && apk add --no-cache curl
 
