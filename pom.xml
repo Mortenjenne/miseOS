@@ -12,19 +12,19 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <lombok.version>1.18.42</lombok.version>
-        <hibernate-version>7.2.3.Final</hibernate-version>
-        <junit.version>6.0.2</junit.version>
-        <postgres.version>42.7.7</postgres.version>
-        <testcontainers.version>2.0.3</testcontainers.version>
-        <logback-classic>1.5.32</logback-classic>
-        <org.slf4j>2.0.17</org.slf4j>
+        <lombok.version>1.18.48</lombok.version>
+        <hibernate-version>7.4.18.Final</hibernate-version>
+        <junit.version>6.1.3</junit.version>
+        <postgres.version>42.7.15</postgres.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
+        <logback-classic>1.6.10</logback-classic>
+        <org.slf4j>2.0.20</org.slf4j>
         <hamcrest.version>3.0</hamcrest.version>
         <restassured.version>6.0.0</restassured.version>
         <jbcrypt.version>0.4</jbcrypt.version>
-        <jackson.version>2.21.1</jackson.version>
-        <javalin.version>7.0.1</javalin.version>
-        <jwt.version>10.7</jwt.version>
+        <jackson.version>2.23.1</jackson.version>
+        <javalin.version>7.3.0</javalin.version>
+        <jwt.version>10.11.1</jwt.version>
     </properties>
 
     <dependencies>
@@ -178,7 +178,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
-                <version>3.5.1</version>
+                <version>3.6.2</version>
                 <configuration>
                     <outputFile>${project.build.directory}/app.jar</outputFile>
                     <transformers>
@@ -211,7 +211,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.0.0</version>
+                <version>3.7.0</version>
             </plugin>
         </plugins>
     </build>
