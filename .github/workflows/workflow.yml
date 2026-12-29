@@ -72,5 +72,5 @@ jobs:
 
       - name: Trigger Watchtower Webhook
         run: |
-          curl -f -H "Authorization: Bearer ${{ secrets.WATCHTOWER_TOKEN }}" https://deploy.corral.dk/v1/update
+          curl -f -X POST -H "Authorization: Bearer ${{ secrets.WATCHTOWER_TOKEN }}" https://deploy.corral.dk/v1/update
 
